@@ -8,8 +8,11 @@ import {
   formatPrice,
   placeLabel,
   publishedProperties,
+  saleStatus,
+  saleStatusLabel,
 } from "@/lib/properties";
 import { BRAND_SAGE, OG_SIZE, asJpeg, brandFonts, logoDataUrl, photoDataUrl } from "@/lib/og";
+import { soldBandOg } from "@/lib/sold-band-og";
 
 /**
  * Lo que se ve al compartir una propiedad por WhatsApp: la foto con título,
@@ -55,15 +58,18 @@ export default async function Image({
   const price = formatPrice(p);
   const area = p.area > 0 ? formatArea(p.area) : "";
   const badge = `EN ${OPERATION_LABELS[p.operation].toUpperCase()}`;
+  // Vendida/alquilada: cartel cruzado en la parte de arriba (abajo va el texto).
+  const sold = saleStatus(p) === "vendida";
+  const soldLabel = saleStatusLabel(p);
 
   const [photo, fonts] = await Promise.all([
     photoDataUrl(p.image),
-    brandFonts(eyebrow + title + price + area + badge),
+    brandFonts(eyebrow + title + price + area + badge + soldLabel.toUpperCase()),
   ]);
 
   return asJpeg(new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: "#24290f" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", overflow: "hidden", background: "#24290f" }}>
         {photo && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={photo} width={1200} height={630} alt="" style={{ position: "absolute", left: 0, top: 0 }} />
@@ -81,8 +87,10 @@ export default async function Image({
               "linear-gradient(to top, rgba(22,24,15,0.92) 0%, rgba(22,24,15,0.6) 38%, rgba(22,24,15,0) 66%), linear-gradient(to bottom, rgba(22,24,15,0.45) 0%, rgba(22,24,15,0) 22%)",
           }}
         />
+        {sold && soldBandOg({ label: soldLabel, width: 1200, height: 440, fontSize: 72, angle: -8 })}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={logoDataUrl()} width={136} height={55} alt="" style={{ position: "absolute", top: 44, left: 56 }} />
+        {!sold && (
         <div
           style={{
             position: "absolute",
@@ -100,6 +108,7 @@ export default async function Image({
         >
           {badge}
         </div>
+        )}
         <div style={{ position: "absolute", left: 56, right: 56, bottom: 50, display: "flex", flexDirection: "column" }}>
           <div style={{ fontSize: 20, letterSpacing: 5, color: "#d6dbc7", fontFamily: "Inter" }}>{eyebrow}</div>
           <div style={{ marginTop: 14, fontSize: 60, lineHeight: 1.05, color: "#ffffff", fontFamily: "Fraunces" }}>{title}</div>

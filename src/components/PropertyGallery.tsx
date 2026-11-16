@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, ViewTransition } from "react";
+import SoldBand from "@/components/SoldBand";
 import Image from "next/image";
 
 /*
@@ -40,14 +41,17 @@ export default function PropertyGallery({
   alt,
   operationLabel,
   statusLabel,
+  soldLabel,
   featured,
   transitionName,
 }: {
   images: string[];
   alt: string;
   operationLabel: string;
-  /** "Reservada" / "Vendida" / "Alquilada"; sin valor si está disponible. */
+  /** Etiqueta chica arriba ("Reservada"); sin valor si está disponible. */
   statusLabel?: string;
+  /** "Vendida" / "Alquilada": cartel cruzado sobre la foto principal. */
+  soldLabel?: string;
   featured?: boolean;
   /** Mismo nombre que la foto de la tarjeta: se anima de una a la otra. */
   transitionName?: string;
@@ -149,6 +153,7 @@ export default function PropertyGallery({
           className={`cursor-zoom-in object-cover ${portrait ? "lg:object-contain" : ""}`}
           onClick={() => setLightbox(true)}
         />
+        {soldLabel && <SoldBand label={soldLabel} size="hero" />}
         <div className="pointer-events-none absolute left-5 top-5 flex gap-2">
           <span className="rounded-full bg-moss-900/70 px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.2em] text-mint-50 backdrop-blur-sm">
             {operationLabel}

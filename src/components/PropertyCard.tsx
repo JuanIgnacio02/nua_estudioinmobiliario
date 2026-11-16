@@ -19,6 +19,7 @@ import {
 } from "@/lib/properties";
 import { gsap, prefersReducedMotion } from "@/lib/gsap";
 import FavoriteButton from "@/components/FavoriteButton";
+import SoldBand from "@/components/SoldBand";
 
 const SIZES = "(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw";
 
@@ -96,13 +97,12 @@ export default function PropertyCard({
         )}
       </div>
 
-      {/* Etiqueta de abajo: estado comercial, baja de precio o novedad. */}
-      {status !== "disponible" ? (
-        <span
-          className={`absolute bottom-4 left-4 rounded-full px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] shadow-sm ${
-            sold ? "bg-ink/85 text-mint-50" : "bg-[#d9a441] text-moss-900"
-          }`}
-        >
+      {/* Vendida / alquilada: cartel cruzado sobre la foto, bien visible. */}
+      {sold && <SoldBand label={saleStatusLabel(property)} />}
+
+      {/* Etiqueta de abajo: reservada, baja de precio o novedad. */}
+      {status === "reservada" ? (
+        <span className="absolute bottom-4 left-4 rounded-full bg-[#d9a441] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-moss-900 shadow-sm">
           {saleStatusLabel(property)}
         </span>
       ) : drop ? (

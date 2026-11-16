@@ -14,6 +14,7 @@ import {
   type Property,
 } from "./properties";
 import { asJpeg, brandFonts, logoDataUrl, photoDataUrl } from "./og";
+import { soldBandOg } from "./sold-band-og";
 
 /*
  * Placas para Instagram: la foto de la propiedad con título, precio y datos,
@@ -67,9 +68,12 @@ export async function renderPlaca(
   // quedan ~270 px libres para la caja de respuesta de Instagram).
   const photoH = story ? 1000 : 880;
   const status = saleStatus(p);
+  const sold = status === "vendida";
   const drop = status === "disponible" ? priceDrop(p) : null;
+  // Vendida/alquilada va como cartel cruzado sobre la foto; la etiqueta de
+  // arriba queda para "Reservada" y "Bajó".
   const badge =
-    status !== "disponible"
+    status === "reservada"
       ? saleStatusLabel(p).toUpperCase()
       : drop
         ? `BAJÓ ${drop.pct}%`
@@ -84,7 +88,7 @@ export async function renderPlaca(
 
   const [photo, fonts] = await Promise.all([
     photoDataUrl(src, { width: size.width, height: photoH }, 88),
-    brandFonts(eyebrow + title + price + facts.join("") + (badge ?? "") + domain + cta + phone + "EN VENTA ALQUILERNÚA"),
+    brandFonts(eyebrow + title + price + facts.join("") + (badge ?? "") + domain + cta + phone + "EN VENTA ALQUILERNÚA" + saleStatusLabel(p).toUpperCase()),
   ]);
 
   const titleSize = title.length > 42 ? (story ? 60 : 50) : story ? 68 : 58;
@@ -103,7 +107,7 @@ export async function renderPlaca(
           }}
         >
           {/* Foto */}
-          <div style={{ position: "relative", display: "flex", width: size.width, height: photoH }}>
+          <div style={{ position: "relative", display: "flex", width: size.width, height: photoH, overflow: "hidden" }}>
             {photo && (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={photo} width={size.width} height={photoH} alt="" />
@@ -120,6 +124,13 @@ export async function renderPlaca(
                   "linear-gradient(to bottom, rgba(22,24,15,0.5) 0%, rgba(22,24,15,0) 26%)",
               }}
             />
+            {sold &&
+              soldBandOg({
+                label: saleStatusLabel(p),
+                width: size.width,
+                height: photoH,
+                fontSize: story ? 104 : 96,
+              })}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={logoDataUrl()}
@@ -137,7 +148,7 @@ export async function renderPlaca(
                   display: "flex",
                   padding: "12px 26px",
                   borderRadius: 999,
-                  background: status === "vendida" ? "rgba(22,24,15,0.85)" : status === "reservada" ? "#d9a441" : "#b0413e",
+                  background: status === "reservada" ? "#d9a441" : "#b0413e",
                   color: status === "reservada" ? MOSS_DARK : "#ffffff",
                   fontSize: 24,
                   letterSpacing: 3,

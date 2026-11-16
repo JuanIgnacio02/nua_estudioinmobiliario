@@ -166,10 +166,9 @@ export default async function PropertyDetail({
               images={propertyImages(p)}
               alt={p.title}
               operationLabel={OPERATION_LABELS[p.operation]}
-              statusLabel={
-                saleStatus(p) === "disponible" ? undefined : saleStatusLabel(p)
-              }
-              featured={p.featured}
+              statusLabel={saleStatus(p) === "reservada" ? saleStatusLabel(p) : undefined}
+              soldLabel={sold ? saleStatusLabel(p) : undefined}
+              featured={p.featured && !sold}
               transitionName={photoTransitionName(p.slug)}
             />
           </div>
