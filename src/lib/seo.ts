@@ -77,7 +77,7 @@ export function listingJsonLd(p: Property) {
     image: propertyImages(p).map(abs),
     offers: {
       "@type": "Offer",
-      ...(p.price > 0 ? { price: p.price, priceCurrency: "USD" } : {}),
+      ...(p.price > 0 ? { price: p.price, priceCurrency: p.currency ?? "USD" } : {}),
       availability: AVAILABILITY[saleStatus(p)],
       businessFunction:
         isRental(p.operation)

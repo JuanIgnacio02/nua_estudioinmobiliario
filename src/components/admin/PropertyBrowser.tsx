@@ -207,13 +207,19 @@ function PropertyRow({ p }: { p: Property }) {
   return (
     <li className="glass-panel glass-card group relative flex items-center gap-3 p-2.5 pr-2 md:gap-4 md:p-3">
       <div className="relative h-16 w-[4.5rem] shrink-0 overflow-hidden rounded-xl bg-bone-dark md:h-[4.25rem] md:w-24">
-        <Image
-          src={p.image}
-          alt=""
-          fill
-          className={`object-cover ${status === "vendida" ? "grayscale-[60%]" : ""}`}
-          sizes="96px"
-        />
+        {p.image ? (
+          <Image
+            src={p.image}
+            alt=""
+            fill
+            className={`object-cover ${status === "vendida" ? "grayscale-[60%]" : ""}`}
+            sizes="96px"
+          />
+        ) : (
+          <span className="flex h-full w-full items-center justify-center text-center text-[10px] leading-tight text-ink-soft/50">
+            Sin fotos
+          </span>
+        )}
       </div>
 
       <div className="min-w-0 flex-1">

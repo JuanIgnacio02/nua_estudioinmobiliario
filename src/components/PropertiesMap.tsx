@@ -213,12 +213,14 @@ export default function PropertiesMap({
           <Popup>
             <div className="nua-popup">
               {/* 72×72 = el thumbnail del popup compacto (.nua-popup img) */}
-              <Image
-                src={property.image}
-                alt={property.title}
-                width={72}
-                height={72}
-              />
+              {property.image && (
+                <Image
+                  src={property.image}
+                  alt={property.title}
+                  width={72}
+                  height={72}
+                />
+              )}
               <div className="nua-popup__body">
                 <span className="nua-popup__type">
                   {TYPE_LABELS[property.type]} · {property.city}

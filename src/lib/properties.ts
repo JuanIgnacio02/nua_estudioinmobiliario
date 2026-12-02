@@ -24,6 +24,11 @@ export type PropertyType =
   | "llave-de-negocio"
   | "negocio-especial";
 
+/** Moneda del precio: las ventas suelen ir en dólares y los alquileres en pesos. */
+export type Currency = "USD" | "ARS";
+export const CURRENCY_SYMBOLS: Record<Currency, string> = { USD: "US$", ARS: "$" };
+export const isCurrency = (v: unknown): v is Currency => v === "USD" || v === "ARS";
+
 /** Unidad del precio en alquiler temporal. */
 export type PricePeriod = "noche" | "semana" | "mes";
 export const PRICE_PERIOD_LABELS: Record<PricePeriod, string> = {
@@ -37,10 +42,10 @@ export type Property = {
   title: string;
   operation: Operation;
   type: PropertyType;
-  price: number; // USD
+  price: number;
   /** Solo alquiler temporal: el precio es por noche, semana o mes (por defecto, noche). */
   pricePeriod?: PricePeriod;
-  currency: "USD";
+  currency: Currency;
   location: string; // dirección legible
   zone: string; // barrio / localidad para filtro
   city: string;
@@ -468,14 +473,19 @@ export function getRelated(list: Property[], slug: string, count = 3) {
 
 /**
  * Precio para mostrar. Sin precio cargado dice "Consultar" (antes publicaba
- * "US$ 0"); los alquileres llevan "/mes" y los temporales "/noche" (o lo que
- * se haya elegido).
+ * "US$ 0"); en pesos va con "$"; los alquileres llevan "/mes" y los
+ * temporales "/noche" (o lo que se haya elegido).
  */
 export function formatPrice(
-  p: Pick<Property, "price" | "currency"> & { operation?: Operation; pricePeriod?: PricePeriod }
+  p: Pick<Property, "price"> & {
+    currency?: Currency;
+    operation?: Operation;
+    pricePeriod?: PricePeriod;
+  }
 ) {
   if (!p.price || p.price <= 0) return "Consultar";
-  const base = `US$ ${p.price.toLocaleString("es-AR")}`;
+  const symbol = CURRENCY_SYMBOLS[p.currency ?? "USD"] ?? "US$";
+  const base = `${symbol} ${p.price.toLocaleString("es-AR")}`;
   if (p.operation === "alquiler") return `${base}/mes`;
   if (p.operation === "temporal") return `${base}/${p.pricePeriod ?? "noche"}`;
   return base;

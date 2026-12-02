@@ -192,6 +192,7 @@ export default function MapExplorer({
                   <div className="relative h-20 w-24 shrink-0 overflow-hidden rounded-xl bg-bone-dark">
                     {/* Miniatura de 96px: next/image pide esa medida y no la
                         foto original (antes se bajaban fotos de 1600px). */}
+                    {p.image && (
                     <Image
                       src={p.image}
                       alt={p.title}
@@ -201,6 +202,7 @@ export default function MapExplorer({
                         isActive ? "scale-105" : "group-hover:scale-105"
                       }`}
                     />
+                    )}
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col">
                     <span className="text-[10px] uppercase tracking-[0.18em] text-sage-500">

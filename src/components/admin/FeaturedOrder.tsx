@@ -64,7 +64,9 @@ export default function FeaturedOrder({ items: initial }: { items: Item[] }) {
           >
             <span className="w-5 text-center font-display text-sm text-sage-500">{i + 1}</span>
             <span className="relative h-10 w-14 shrink-0 overflow-hidden rounded-lg bg-bone-dark">
-              <Image src={it.image} alt="" fill sizes="56px" className="pointer-events-none object-cover" />
+              {it.image && (
+                <Image src={it.image} alt="" fill sizes="56px" className="pointer-events-none object-cover" />
+              )}
             </span>
             <Link
               href={`/admin/propiedades/${it.slug}`}

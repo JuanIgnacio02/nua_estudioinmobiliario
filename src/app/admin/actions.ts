@@ -17,6 +17,7 @@ import { cloudinaryEnabled, uploadToCloudinary } from "@/lib/cloudinary";
 import { requireAdmin } from "@/lib/admin-session";
 import {
   SALE_STATUSES,
+  isCurrency,
   isOperation,
   isPricePeriod,
   isPropertyType,
@@ -265,7 +266,7 @@ export async function savePropertyAction(
     // Solo el alquiler temporal tiene unidad (por noche, semana o mes).
     pricePeriod:
       operation === "temporal" && isPricePeriod(pricePeriod) ? pricePeriod : undefined,
-    currency: "USD",
+    currency: isCurrency(formData.get("currency")) ? (formData.get("currency") as Property["currency"]) : "USD",
     location: String(formData.get("location") ?? "").trim(),
     zone: String(formData.get("zone") ?? "").trim() || "San Rafael",
     city: String(formData.get("city") ?? "").trim() || "San Rafael",
@@ -293,7 +294,8 @@ export async function savePropertyAction(
   // Gallery: first image is the main/cover. Keep `image` in sync for compat.
   const images = parseList(formData.get("images"));
   property.images = images;
-  property.image = images[0] ?? "/images/properties/terreno-25demayo.webp";
+  // Sin fotos queda vacío (antes se le ponía una foto de otra propiedad).
+  property.image = images[0] ?? "";
 
   // Fecha de carga y bajas de precio ("Nuevo" / "Bajó de precio").
   const before = existingSlug
@@ -301,7 +303,8 @@ export async function savePropertyAction(
     : undefined;
   const now = new Date().toISOString();
   property.createdAt = before ? before.createdAt : now;
-  if (before && before.price > 0 && property.price > 0 && property.price < before.price) {
+  const sameCurrency = before && (before.currency ?? "USD") === property.currency;
+  if (before && sameCurrency && before.price > 0 && property.price > 0 && property.price < before.price) {
     property.previousPrice = before.price;
     property.priceDroppedAt = now;
   } else if (before && property.price === before.price) {

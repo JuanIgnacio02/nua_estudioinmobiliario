@@ -60,7 +60,10 @@ export default async function AdminDashboard() {
   // Cartera: lo publicado en venta y no vendido. Los alquileres no se suman:
   // su precio es por mes o por noche.
   const enVenta = publicadas.filter(
-    (p) => p.operation === "venta" && saleStatus(p) !== "vendida"
+    (p) =>
+      p.operation === "venta" &&
+      saleStatus(p) !== "vendida" &&
+      (p.currency ?? "USD") === "USD"
   );
   const valorCartera = enVenta.reduce((acc, p) => acc + p.price, 0);
   const conSuperficie = enVenta.filter((p) => p.area > 0 && p.price > 0);
@@ -301,7 +304,7 @@ export default async function AdminDashboard() {
               className="glass-panel glass-card flex items-center gap-3 p-2.5 pr-4 md:gap-4 md:pr-5"
             >
               <span className="relative h-12 w-16 shrink-0 overflow-hidden rounded-lg bg-bone-dark">
-                <Image src={p.image} alt="" fill sizes="64px" className="object-cover" />
+                {p.image && <Image src={p.image} alt="" fill sizes="64px" className="object-cover" />}
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">

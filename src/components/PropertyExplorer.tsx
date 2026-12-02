@@ -32,17 +32,25 @@ const SORT_LABELS: Record<SortKey, string> = {
  * Las propiedades "Consultar" (sin precio) no entran en ningún rango.
  * El alquiler temporal no tiene: mezcla precios por noche, semana y mes.
  */
-type Range = { key: string; label: string; min: number; max: number; op: Operation };
+type Range = {
+  key: string;
+  label: string;
+  min: number;
+  max: number;
+  op: Operation;
+  currency: "USD" | "ARS";
+};
 const k = (n: number) => n.toLocaleString("es-AR");
 const RANGES: Range[] = [
-  { key: "hasta-50", label: `Hasta US$ ${k(50000)}`, min: 0, max: 50000, op: "venta" },
-  { key: "50-100", label: `US$ ${k(50000)} a ${k(100000)}`, min: 50000, max: 100000, op: "venta" },
-  { key: "100-200", label: `US$ ${k(100000)} a ${k(200000)}`, min: 100000, max: 200000, op: "venta" },
-  { key: "200-400", label: `US$ ${k(200000)} a ${k(400000)}`, min: 200000, max: 400000, op: "venta" },
-  { key: "mas-400", label: `Más de US$ ${k(400000)}`, min: 400000, max: Infinity, op: "venta" },
-  { key: "alq-hasta-500", label: "Hasta US$ 500/mes", min: 0, max: 500, op: "alquiler" },
-  { key: "alq-500-1000", label: "US$ 500 a 1.000/mes", min: 500, max: 1000, op: "alquiler" },
-  { key: "alq-mas-1000", label: "Más de US$ 1.000/mes", min: 1000, max: Infinity, op: "alquiler" },
+  { key: "hasta-50", label: `Hasta US$ ${k(50000)}`, min: 0, max: 50000, op: "venta", currency: "USD" },
+  { key: "50-100", label: `US$ ${k(50000)} a ${k(100000)}`, min: 50000, max: 100000, op: "venta", currency: "USD" },
+  { key: "100-200", label: `US$ ${k(100000)} a ${k(200000)}`, min: 100000, max: 200000, op: "venta", currency: "USD" },
+  { key: "200-400", label: `US$ ${k(200000)} a ${k(400000)}`, min: 200000, max: 400000, op: "venta", currency: "USD" },
+  { key: "mas-400", label: `Más de US$ ${k(400000)}`, min: 400000, max: Infinity, op: "venta", currency: "USD" },
+  // Alquileres: en pesos, como los publican.
+  { key: "alq-hasta-400", label: `Hasta $ ${k(400000)}/mes`, min: 0, max: 400000, op: "alquiler", currency: "ARS" },
+  { key: "alq-400-700", label: `$ ${k(400000)} a ${k(700000)}/mes`, min: 400000, max: 700000, op: "alquiler", currency: "ARS" },
+  { key: "alq-mas-700", label: `Más de $ ${k(700000)}/mes`, min: 700000, max: Infinity, op: "alquiler", currency: "ARS" },
 ];
 const BEDS = ["1", "2", "3", "4"];
 
@@ -62,6 +70,7 @@ function matches(p: Property, f: Facets, skip?: keyof Facets) {
   if (skip !== "zone" && f.zone !== "all" && p.zone !== f.zone) return false;
   if (skip !== "range" && f.range) {
     if (p.operation !== f.range.op || !p.price) return false;
+    if ((p.currency ?? "USD") !== f.range.currency) return false;
     if (p.price < f.range.min || p.price >= f.range.max) return false;
   }
   if (skip !== "beds" && f.beds && (p.bedrooms ?? 0) < f.beds) return false;

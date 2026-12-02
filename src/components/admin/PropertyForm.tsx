@@ -6,12 +6,14 @@ import {
   TYPE_GROUPS,
   OPERATION_LABELS,
   PRICE_PERIOD_LABELS,
+  CURRENCY_SYMBOLS,
   isRental,
   propertyImages,
   type Property,
   type SaleStatus,
   type Operation,
   type PricePeriod,
+  type Currency,
   type PropertyType,
 } from "@/lib/properties";
 import { savePropertyAction, geocodeAction } from "@/app/admin/actions";
@@ -73,6 +75,8 @@ export default function PropertyForm({ property }: { property?: Property }) {
   );
   // Alquiler temporal: el precio es por noche, semana o mes.
   const [period, setPeriod] = useState<PricePeriod>(property?.pricePeriod ?? "noche");
+  // Moneda: las ventas suelen ir en dólares y los alquileres en pesos.
+  const [currency, setCurrency] = useState<Currency>(property?.currency ?? "USD");
   const [boundary, setBoundary] = useState<[number, number][]>(property?.boundary ?? []);
   // Borrador: se guarda pero no sale en la web. Propiedades ya cargadas
   // (sin el campo) siguen publicadas.
@@ -115,7 +119,7 @@ export default function PropertyForm({ property }: { property?: Property }) {
     type: (v("type") as PropertyType) || property?.type || "casa",
     price: numOrUndef(values?.get("price") ?? null) ?? 0,
     pricePeriod: period,
-    currency: "USD",
+    currency,
     location: location || "Dirección",
     zone: v("zone"),
     city: v("city") || "San Rafael",
@@ -204,7 +208,7 @@ export default function PropertyForm({ property }: { property?: Property }) {
                 </Field>
                 <div>
                   <Field
-                    label={operation === "alquiler" ? "Precio por mes (US$)" : "Precio (US$)"}
+                    label={operation === "alquiler" ? "Precio por mes" : "Precio"}
                     hint={operation === "temporal" ? undefined : "Vacío = «Consultar»"}
                   >
                     <input
@@ -215,9 +219,29 @@ export default function PropertyForm({ property }: { property?: Property }) {
                       inputMode="numeric"
                       defaultValue={property?.price || undefined}
                       className="admin-input"
-                      placeholder={operation === "venta" ? "Ej: 120000" : "Ej: 80"}
+                      placeholder={
+                        currency === "ARS" ? "Ej: 400000" : operation === "venta" ? "Ej: 120000" : "Ej: 80"
+                      }
                     />
                   </Field>
+                  <input type="hidden" name="currency" value={currency} />
+                  <div className="mt-2 flex items-center gap-1" role="group" aria-label="Moneda">
+                    <span className="mr-0.5 text-xs text-ink-soft/60">en</span>
+                    {(Object.keys(CURRENCY_SYMBOLS) as Currency[]).map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => setCurrency(c)}
+                        aria-pressed={currency === c}
+                        title={c === "USD" ? "Dólares" : "Pesos"}
+                        className={`rounded-full px-2.5 py-1 text-xs transition-colors ${
+                          currency === c ? "bg-moss-600 text-mint-100" : "text-ink-soft/70 hover:bg-white/80"
+                        }`}
+                      >
+                        {c === "USD" ? "dólares" : "pesos"}
+                      </button>
+                    ))}
+                  </div>
                   {/* Temporal: por noche, semana o mes (abajo, para no achicar el precio). */}
                   {operation === "temporal" && (
                     <div className="mt-2 flex items-center gap-1" role="group" aria-label="El precio es por">
