@@ -16,7 +16,7 @@ export const OG_SIZE = { width: 1200, height: 630 };
 export const BRAND_SAGE = "#899973";
 
 type FontWeight = 400 | 500 | 600 | 700;
-export type Font = { name: string; data: ArrayBuffer; weight: FontWeight; style: "normal" };
+export type Font = { name: string; data: ArrayBuffer; weight: FontWeight; style: "normal" | "italic" };
 
 /**
  * Fuente de Google Fonts en TTF, recortada a los caracteres usados.
@@ -26,18 +26,19 @@ export type Font = { name: string; data: ArrayBuffer; weight: FontWeight; style:
 export async function googleFont(
   family: string,
   weight: FontWeight,
-  text: string
+  text: string,
+  italic = false
 ): Promise<Font | null> {
   try {
     const css = await (
       await fetch(
-        `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}:wght@${weight}&text=${encodeURIComponent(text)}`
+        `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}:${italic ? `ital,wght@1,${weight}` : `wght@${weight}`}&text=${encodeURIComponent(text)}`
       )
     ).text();
     const url = css.match(/src: url\((.+?)\) format\('(?:opentype|truetype)'\)/)?.[1];
     if (!url) return null;
     const data = await (await fetch(url)).arrayBuffer();
-    return { name: family, data, weight, style: "normal" };
+    return { name: family, data, weight, style: italic ? "italic" : "normal" };
   } catch {
     return null;
   }
