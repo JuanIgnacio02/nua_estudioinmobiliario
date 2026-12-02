@@ -143,15 +143,15 @@ export default async function PropertyDetail({
         {/* Breadcrumb */}
         <div className="border-b border-moss-600/10 px-5 pt-28 md:px-10 md:pt-32">
           <nav className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-2 pb-4 text-xs text-ink-soft/60">
-            <Link href="/" className="hover:text-moss-600">
+            <Link href="/" className="-my-3 py-3 hover:text-moss-600">
               Inicio
             </Link>
             <span>/</span>
-            <Link href="/propiedades" className="hover:text-moss-600">
+            <Link href="/propiedades" className="-my-3 py-3 hover:text-moss-600">
               Propiedades
             </Link>
             <span>/</span>
-            <Link href={`/propiedades/tipo/${TYPE_PAGES[p.type].slug}`} className="hover:text-moss-600">
+            <Link href={`/propiedades/tipo/${TYPE_PAGES[p.type].slug}`} className="-my-3 py-3 hover:text-moss-600">
               {TYPE_PAGES[p.type].title}
             </Link>
             <span>/</span>
@@ -159,8 +159,8 @@ export default async function PropertyDetail({
           </nav>
         </div>
 
-        {/* Gallery hero */}
-        <section className="px-5 pt-6 md:px-10">
+        {/* Galería: en el celular va de borde a borde. */}
+        <section className="md:px-10 md:pt-6">
           <div className="mx-auto max-w-[1600px]">
             <PropertyGallery
               images={propertyImages(p)}
@@ -420,20 +420,24 @@ export default async function PropertyDetail({
         {related.length > 0 && (
           <section className="border-t border-moss-600/10 px-5 py-16 md:px-10 md:py-24">
             <div className="mx-auto max-w-[1600px]">
-              <div className="mb-12 flex items-end justify-between gap-6">
+              <div className="mb-8 flex items-end justify-between gap-6 md:mb-12">
                 <h2 className="font-display text-3xl text-ink md:text-5xl">
                   Otras propiedades
                 </h2>
                 <Link
                   href="/propiedades"
-                  className="shrink-0 text-sm text-moss-600 underline-offset-4 hover:underline"
+                  className="-my-2 inline-flex min-h-11 shrink-0 items-center text-sm text-moss-600 underline-offset-4 hover:underline"
                 >
                   Ver todas →
                 </Link>
               </div>
-              <div className="grid grid-cols-1 gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+              {/* Celular: carrusel para pasar con el dedo (antes eran tres
+                  tarjetas enormes apiladas). Tablet y compu: grilla. */}
+              <div className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-5 px-5 pb-2 sm:mx-0 sm:grid sm:snap-none sm:grid-cols-2 sm:gap-x-6 sm:gap-y-14 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">
                 {related.map((rp, i) => (
-                  <PropertyCard key={rp.slug} property={rp} index={i} />
+                  <div key={rp.slug} className="w-[82%] shrink-0 snap-start sm:w-auto">
+                    <PropertyCard property={rp} index={i} />
+                  </div>
                 ))}
               </div>
             </div>

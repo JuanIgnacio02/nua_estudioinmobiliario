@@ -96,6 +96,10 @@ export default function Contact({
                   required
                   value={form.name}
                   onChange={handle("name")}
+                  name="name"
+                  autoComplete="name"
+                  autoCapitalize="words"
+                  enterKeyHint="next"
                   className="nua-input"
                   placeholder="Tu nombre"
                 />
@@ -105,6 +109,11 @@ export default function Contact({
                   id="phone"
                   value={form.phone}
                   onChange={handle("phone")}
+                  type="tel"
+                  name="tel"
+                  autoComplete="tel"
+                  inputMode="tel"
+                  enterKeyHint="next"
                   className="nua-input"
                   placeholder="+54 9 ..."
                 />
@@ -115,6 +124,11 @@ export default function Contact({
                 <input
                   id="email"
                   type="email"
+                  name="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  enterKeyHint="next"
                   required
                   value={form.email}
                   onChange={handle("email")}

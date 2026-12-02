@@ -94,6 +94,8 @@ export default function AppraisalForm({ phoneHref }: { phoneHref: string }) {
           required
           value={form.address}
           onChange={set("address")}
+          autoComplete="street-address"
+          enterKeyHint="next"
           className={field}
           placeholder="Ej: Barrio Pueyrredón, San Rafael"
         />
@@ -110,13 +112,26 @@ export default function AppraisalForm({ phoneHref }: { phoneHref: string }) {
       </label>
       <label className="block">
         <span className={label}>Tu nombre</span>
-        <input required value={form.name} onChange={set("name")} className={field} placeholder="Nombre" />
+        <input
+          required
+          value={form.name}
+          onChange={set("name")}
+          name="name"
+          autoComplete="name"
+          autoCapitalize="words"
+          enterKeyHint="next"
+          className={field}
+          placeholder="Nombre"
+        />
       </label>
       <label className="block sm:col-span-2">
         <span className={label}>Teléfono</span>
         <input
           value={form.phone}
           onChange={set("phone")}
+          type="tel"
+          name="tel"
+          autoComplete="tel"
           inputMode="tel"
           className={field}
           placeholder="Opcional: te respondemos por WhatsApp igual"

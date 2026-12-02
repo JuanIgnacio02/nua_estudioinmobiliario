@@ -88,7 +88,7 @@ export default function LotBoundaryMap({
             key={v}
             onClick={() => setView(v)}
             aria-pressed={view === v}
-            className={`px-3.5 py-1.5 transition-colors ${
+            className={`px-3.5 py-1.5 transition-colors [@media(pointer:coarse)]:py-2.5 ${
               view === v ? "bg-sage-500 text-white" : "text-ink-soft hover:bg-mint-100"
             }`}
           >

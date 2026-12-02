@@ -69,6 +69,20 @@ export default function PropertyGallery({
   );
   const swipeMain = useSwipe(go);
   const swipeBox = useSwipe(go);
+  // Carrusel del celular: deslizamiento nativo (scroll-snap), fluido en
+  // cualquier teléfono. Solo se lleva la cuenta de qué foto se ve.
+  const track = useRef<HTMLDivElement>(null);
+  const [slide, setSlide] = useState(0);
+  const onTrackScroll = () => {
+    const el = track.current;
+    if (!el || !el.clientWidth) return;
+    const i = Math.round(el.scrollLeft / el.clientWidth);
+    if (i !== slide) setSlide(i);
+  };
+  const openAt = (i: number) => {
+    setCurrent(i);
+    setLightbox(true);
+  };
 
   useEffect(() => {
     if (!lightbox) return;
@@ -117,10 +131,85 @@ export default function PropertyGallery({
 
   return (
     <>
-      {/* Visor principal */}
+      {/* Un solo ViewTransition para los dos visores: el que está oculto
+          (display:none) no participa de la animación. */}
       <ViewTransition name={transitionName}>
+      <div>
+      {/* Celular: carrusel de borde a borde, alto, para pasar con el dedo. */}
+      <div className="relative md:hidden">
+        <div
+          ref={track}
+          onScroll={onTrackScroll}
+          className="no-scrollbar flex aspect-[4/5] w-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain bg-moss-900"
+        >
+          {images.map((img, i) => (
+            <button
+              key={img + i}
+              type="button"
+              onClick={() => openAt(i)}
+              aria-label={`Ampliar foto ${i + 1} de ${total}`}
+              className="relative h-full w-full shrink-0 snap-center snap-always"
+            >
+              <Image
+                src={img}
+                alt={`${alt} — foto ${i + 1} de ${total}`}
+                fill
+                quality={90}
+                // Mismos src/sizes/quality que el visor de compu: la primera foto
+                // es la misma URL en los dos y se baja una sola vez.
+                sizes="(max-width: 1600px) 100vw, 1600px"
+                preload={i === 0}
+                loading={i === 0 ? "eager" : "lazy"}
+                className="object-cover"
+              />
+            </button>
+          ))}
+        </div>
+        {soldLabel && <SoldBand label={soldLabel} size="hero" />}
+        <div className="pointer-events-none absolute left-4 top-4 flex gap-2">
+          <span className="rounded-full bg-moss-900/70 px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.18em] text-mint-50">
+            {operationLabel}
+          </span>
+          {statusLabel ? (
+            <span className="rounded-full bg-ink/85 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-mint-50">
+              {statusLabel}
+            </span>
+          ) : (
+            featured && (
+              <span className="rounded-full bg-mint-50/90 px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.18em] text-moss-700">
+                Destacado
+              </span>
+            )
+          )}
+        </div>
+        {total > 1 && (
+          <>
+            <span
+              aria-live="polite"
+              className="pointer-events-none absolute bottom-4 right-4 rounded-full bg-moss-900/70 px-3 py-1.5 text-xs font-medium tabular-nums text-mint-50"
+            >
+              {slide + 1} / {total}
+            </span>
+            {/* Puntitos: hasta 8, para no llenar la foto. */}
+            {total <= 8 && (
+              <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-5 flex justify-center gap-1.5">
+                {images.map((img, i) => (
+                  <span
+                    key={img + i}
+                    className={`h-1.5 rounded-full bg-mint-50 transition-all duration-300 ${
+                      i === slide ? "w-4 opacity-100" : "w-1.5 opacity-55"
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* Tablet y compu: visor con flechas y miniaturas. */}
       <div
-        className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-moss-900 sm:aspect-[3/2] lg:aspect-auto lg:h-[min(80vh,58vw)]"
+        className="relative hidden aspect-[3/2] w-full overflow-hidden rounded-2xl bg-moss-900 md:block lg:aspect-auto lg:h-[min(80vh,58vw)]"
         {...swipeMain}
       >
         {/* Fondo: la misma foto, chiquita y desenfocada (pesa ~2 KB). Solo
@@ -190,11 +279,12 @@ export default function PropertyGallery({
           </>
         )}
       </div>
+      </div>
       </ViewTransition>
 
-      {/* Miniaturas */}
+      {/* Miniaturas (en el celular se pasa con el dedo) */}
       {total > 1 && (
-        <div className="mt-3 flex gap-3 overflow-x-auto pb-1">
+        <div className="mt-3 hidden gap-3 overflow-x-auto pb-1 md:flex">
           {images.map((img, i) => (
             <button
               key={img + i}

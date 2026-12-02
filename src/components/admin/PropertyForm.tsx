@@ -234,7 +234,7 @@ export default function PropertyForm({ property }: { property?: Property }) {
                         onClick={() => setCurrency(c)}
                         aria-pressed={currency === c}
                         title={c === "USD" ? "Dólares" : "Pesos"}
-                        className={`rounded-full px-2.5 py-1 text-xs transition-colors ${
+                        className={`min-h-9 rounded-full px-3 py-1 text-xs transition-colors md:min-h-0 md:px-2.5 ${
                           currency === c ? "bg-moss-600 text-mint-100" : "text-ink-soft/70 hover:bg-white/80"
                         }`}
                       >
@@ -253,7 +253,7 @@ export default function PropertyForm({ property }: { property?: Property }) {
                           type="button"
                           onClick={() => setPeriod(pp)}
                           aria-pressed={period === pp}
-                          className={`rounded-full px-2.5 py-1 text-xs transition-colors ${
+                          className={`min-h-9 rounded-full px-3 py-1 text-xs transition-colors md:min-h-0 md:px-2.5 ${
                             period === pp
                               ? "bg-moss-600 text-mint-100"
                               : "text-ink-soft/70 hover:bg-white/80"

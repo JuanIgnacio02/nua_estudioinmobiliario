@@ -205,7 +205,9 @@ function PropertyRow({ p }: { p: Property }) {
   const status = saleStatus(p);
   const editHref = `/admin/propiedades/${p.slug}`;
   return (
-    <li className="glass-panel glass-card group relative flex items-center gap-3 p-2.5 pr-2 md:gap-4 md:p-3">
+    // En el celular las acciones van en un renglón aparte: antes le comían
+    // el ancho al título ("Ampla casa...") y el precio se partía en dos.
+    <li className="glass-panel glass-card group relative flex flex-wrap items-center gap-3 p-2.5 pr-2 md:flex-nowrap md:gap-4 md:p-3">
       <div className="relative h-16 w-[4.5rem] shrink-0 overflow-hidden rounded-xl bg-bone-dark md:h-[4.25rem] md:w-24">
         {p.image ? (
           <Image
@@ -235,7 +237,7 @@ function PropertyRow({ p }: { p: Property }) {
           {p.zone}
         </p>
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-          <span className="font-display text-[0.95rem] leading-none text-moss-700 md:hidden">
+          <span className="whitespace-nowrap font-display text-[0.95rem] leading-none text-moss-700 md:hidden">
             {formatPrice(p)}
           </span>
           {p.draft && <span className="glass-chip glass-chip--draft">Borrador</span>}
@@ -269,7 +271,7 @@ function PropertyRow({ p }: { p: Property }) {
         {formatPrice(p)}
       </span>
 
-      <div className="flex shrink-0 items-center">
+      <div className="-mb-1 flex basis-full items-center justify-end gap-1 border-t border-moss-600/10 pt-1.5 md:mb-0 md:basis-auto md:shrink-0 md:gap-0 md:border-0 md:pt-0">
         {!p.draft && (
           <Link
             href={`/propiedades/${p.slug}`}

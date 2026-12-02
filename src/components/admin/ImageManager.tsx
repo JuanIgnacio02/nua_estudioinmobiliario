@@ -269,7 +269,8 @@ function TileBtn({
       disabled={disabled}
       aria-label={label}
       title={label}
-      className={`flex h-8 w-8 items-center justify-center rounded-full bg-white/92 shadow-sm transition-colors hover:bg-white disabled:opacity-30 ${
+      // 40 px en pantallas táctiles (tamaño de un dedo); 32 px con mouse.
+      className={`flex h-10 w-10 items-center justify-center rounded-full bg-white/92 shadow-sm transition-colors hover:bg-white disabled:opacity-30 [@media(hover:hover)]:h-8 [@media(hover:hover)]:w-8 ${
         danger ? "text-red-600" : "text-moss-700"
       }`}
     >

@@ -21,7 +21,8 @@ import { gsap, prefersReducedMotion } from "@/lib/gsap";
 import FavoriteButton from "@/components/FavoriteButton";
 import SoldBand from "@/components/SoldBand";
 
-const SIZES = "(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw";
+// Celular: una columna con margen; desde 640 px, dos; desde 1024, tres.
+const SIZES = "(max-width: 639px) 92vw, (max-width: 1023px) 50vw, 33vw";
 
 
 export default function PropertyCard({
@@ -65,7 +66,7 @@ export default function PropertyCard({
   const Wrapper = preview ? PreviewBox : Link;
 
   const media = (
-    <div className="relative aspect-[4/5] w-full overflow-hidden bg-bone-dark">
+    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-bone-dark sm:aspect-[4/5] sm:rounded-none">
       <div ref={imgRef} className="absolute inset-0 will-change-transform">
         {property.image ? (
           <Image
@@ -115,17 +116,13 @@ export default function PropertyCard({
         </span>
       ) : null}
 
-      {/* Top meta row (a la derecha va el corazón) */}
-      <div className="absolute inset-x-0 top-0 flex items-center gap-3 p-4 pr-16">
-        <span className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.2em] text-mint-50 drop-shadow">
+      {/* Operación y "Destacado": pastilla oscura, se lee sobre cielo o paredes claras. */}
+      <div className="absolute inset-x-0 top-0 flex items-center gap-3 p-3 pr-16 sm:p-4 sm:pr-16">
+        <span className="flex items-center gap-1.5 rounded-full bg-moss-900/55 px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.16em] text-mint-50">
           <span className="inline-block h-1.5 w-1.5 rounded-full bg-mint-50" />
           {OPERATION_LABELS[property.operation]}
+          {property.featured && <span className="text-mint-50/80">· Destacado</span>}
         </span>
-        {property.featured && (
-          <span className="text-[10px] font-medium uppercase tracking-[0.2em] text-mint-50/90 drop-shadow">
-            · Destacado
-          </span>
-        )}
       </div>
 
       {/* Corner arrow — scales in on hover, no sliding text */}
@@ -148,23 +145,25 @@ export default function PropertyCard({
         )}
 
         {/* Caption — editorial */}
-        <div className="flex flex-1 flex-col pt-5">
-          <div className="flex items-baseline justify-between gap-4 border-b border-moss-600/15 pb-3">
+        <div className="flex flex-1 flex-col pt-4 sm:pt-5">
+          <div className="flex items-baseline justify-between gap-4 border-b border-moss-600/15 pb-2.5 sm:pb-3">
             <span className="font-display text-sm text-sage-400">
               {index != null ? String(index + 1).padStart(2, "0") : "—"}
             </span>
-            <span className="text-[10px] uppercase tracking-[0.22em] text-sage-600">
+            <span className="truncate text-[11px] uppercase tracking-[0.18em] text-sage-600">
               {TYPE_LABELS[property.type]} · {property.city}
             </span>
           </div>
 
-          <h3 className="mt-4 font-display text-2xl leading-[1.1] text-ink transition-colors duration-300 group-hover:text-moss-600">
+          {/* En celular el título va en dos renglones como mucho: las tarjetas
+              quedan parejas y entran más por pantalla. */}
+          <h3 className="mt-3 line-clamp-2 font-display text-[1.35rem] leading-[1.15] text-ink transition-colors duration-300 group-hover:text-moss-600 sm:mt-4 sm:line-clamp-none sm:text-2xl sm:leading-[1.1]">
             {property.title}
           </h3>
 
-          <p className="mt-2 text-sm text-ink-soft/75">{property.location}</p>
+          <p className="mt-1.5 truncate text-sm text-ink-soft/75 sm:mt-2 sm:whitespace-normal">{property.location}</p>
 
-          <div className="mt-5 pt-1">
+          <div className="mt-3 sm:mt-5 sm:pt-1">
             {drop && (
               <p className="text-xs text-ink-soft/50 line-through">
                 {formatPrice({ ...property, price: drop.from })}
@@ -180,7 +179,7 @@ export default function PropertyCard({
               >
                 {formatPrice(property)}
               </p>
-              <ul className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-ink-soft/75">
+              <ul className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[13px] text-ink-soft/80 sm:text-xs sm:text-ink-soft/75">
                 {property.coveredArea != null && (
                   <Spec icon="house" label="Superficie cubierta">
                     {formatArea(property.coveredArea)} cub.

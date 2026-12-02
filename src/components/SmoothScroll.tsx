@@ -23,6 +23,18 @@ export default function SmoothScroll({
 
   useEffect(() => {
     if (prefersReducedMotion() || isAdmin) return;
+    // Pantallas táctiles: el scroll nativo del teléfono ya es fluido y Lenis
+    // no lo suaviza (solo agrega trabajo en cada cuadro). Se deja el nativo y
+    // se recalculan las animaciones de scroll cuando terminan de cargar las fotos.
+    if (window.matchMedia("(hover: none) and (pointer: coarse)").matches) {
+      const refresh = () => ScrollTrigger.refresh();
+      window.addEventListener("load", refresh);
+      const t = setTimeout(refresh, 600);
+      return () => {
+        window.removeEventListener("load", refresh);
+        clearTimeout(t);
+      };
+    }
 
     const lenis = new Lenis({
       duration: 1.1,

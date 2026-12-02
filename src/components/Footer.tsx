@@ -53,11 +53,11 @@ export default function Footer({
 
           <div className="col-span-2 md:col-span-1">
             <h2 className="text-eyebrow font-sans leading-normal text-moss-700">Contacto</h2>
-            <ul className="mt-5 space-y-3 text-sm">
+            <ul className="mt-4 text-sm md:mt-5 md:space-y-3">
               <li>
                 <a
                   href={`mailto:${CONTACT.email}`}
-                  className="break-all text-moss-900/80 transition-colors hover:text-moss-900"
+                  className="inline-flex min-h-10 items-center break-all text-moss-900/80 transition-colors hover:text-moss-900 md:min-h-0"
                 >
                   {CONTACT.email}
                 </a>
@@ -67,7 +67,7 @@ export default function Footer({
                   href={`https://wa.me/${CONTACT.phoneHref}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-moss-900/80 transition-colors hover:text-moss-900"
+                  className="inline-flex min-h-10 items-center text-moss-900/80 transition-colors hover:text-moss-900 md:min-h-0"
                 >
                   {CONTACT.phone}
                 </a>
@@ -84,7 +84,7 @@ export default function Footer({
               derechos reservados.
             </span>
           </div>
-          <Link href="/privacidad" className="transition-colors hover:text-moss-900">
+          <Link href="/privacidad" className="inline-flex min-h-10 items-center transition-colors hover:text-moss-900 md:min-h-0">
             Política de privacidad
           </Link>
         </div>
@@ -103,12 +103,12 @@ function FooterCol({
   return (
     <div>
       <h2 className="text-eyebrow font-sans leading-normal text-moss-700">{title}</h2>
-      <ul className="mt-5 space-y-3 text-sm">
+      <ul className="mt-4 text-sm md:mt-5 md:space-y-3">
         {items.map(([label, href]) => (
           <li key={label}>
             <Link
               href={href}
-              className="text-moss-900/70 transition-colors hover:text-moss-900"
+              className="inline-flex min-h-10 items-center text-moss-900/70 transition-colors hover:text-moss-900 md:min-h-0"
             >
               {label}
             </Link>

@@ -272,6 +272,7 @@
 .glass-segment__btn {
   border-radius: 999px;
   padding: 0.4rem 1rem;
+  /* En pantallas táctiles, alto de un dedo (ver @media pointer: coarse abajo). */
   font-size: 0.8rem;
   font-weight: 500;
   color: var(--color-ink-soft);
@@ -771,6 +772,43 @@ select.admin-input {
   background: var(--color-moss-600);
   border-radius: 1px;
 }
+/* Grupo de propiedades cercanas: burbuja con la cantidad. */
+.nua-cluster__bubble {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 999px;
+  background: var(--color-moss-700);
+  color: var(--color-mint-100);
+  font-family: var(--font-sans);
+  line-height: 1;
+  box-shadow: 0 0 0 6px rgba(69, 80, 33, 0.22), 0 10px 24px -8px rgba(36, 41, 15, 0.7);
+  transition: transform 0.2s ease;
+  cursor: pointer;
+}
+.nua-cluster__bubble strong {
+  font-size: 18px;
+  font-weight: 700;
+}
+.nua-cluster__bubble span {
+  margin-top: 3px;
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+.nua-cluster:hover .nua-cluster__bubble {
+  transform: translate(-50%, -50%) scale(1.06);
+}
+
 .leaflet-container {
   font-family: var(--font-sans);
   background: #ebefe1;
@@ -974,5 +1012,23 @@ select.admin-input {
   .nua-sheet-backdrop,
   .nua-pop {
     animation: none;
+  }
+}
+
+/* Mapas en pantallas táctiles: botones de zoom del tamaño de un dedo
+   (Leaflet los trae de 30 px). Doble clase para ganarle a leaflet.css. */
+@media (pointer: coarse) {
+  .leaflet-container.leaflet-touch .leaflet-bar a {
+    width: 40px;
+    height: 40px;
+    line-height: 40px;
+    font-size: 20px;
+  }
+}
+
+/* Admin en el celular: controles segmentados (filtros, estados) más altos. */
+@media (pointer: coarse) {
+  .glass-segment__btn {
+    min-height: 40px;
   }
 }

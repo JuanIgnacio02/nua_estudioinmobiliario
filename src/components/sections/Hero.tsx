@@ -1,7 +1,8 @@
 "use client";
 
-import Image from "next/image";
+import { getImageProps } from "next/image";
 import { useRef } from "react";
+import { preload } from "react-dom";
 import Link from "next/link";
 import {
   gsap,
@@ -11,7 +12,53 @@ import {
 } from "@/lib/gsap";
 import AnimatedHeading from "@/components/anim/AnimatedHeading";
 
+/*
+ * Foto de portada con una versión para cada pantalla: la horizontal en la
+ * compu y un recorte vertical en el celular. Antes el celular bajaba la
+ * horizontal y la estiraba para cubrir la pantalla alta: pesaba más de lo
+ * que mostraba y se veía blanda. Es la imagen más importante (LCP): se pide
+ * antes que todo con preload y prioridad alta.
+ */
+const HERO_ALT = "Propiedad destacada de NÚA Estudio Inmobiliario";
+const DESKTOP_MEDIA = "(min-width: 768px)";
+const MOBILE_MEDIA = "(max-width: 767px)";
+
+function heroSources() {
+  const common = { alt: HERO_ALT, sizes: "100vw" };
+  const desktop = getImageProps({
+    ...common,
+    src: "/images/hero-home-lg.webp",
+    width: 3344,
+    height: 1882,
+    quality: 90,
+  }).props;
+  const mobile = getImageProps({
+    ...common,
+    src: "/images/hero-home-mobile.webp",
+    width: 1060,
+    height: 1882,
+    quality: 75,
+  }).props;
+  return { desktop, mobile };
+}
+
 export default function Hero() {
+  const { desktop, mobile } = heroSources();
+  preload(mobile.src, {
+    as: "image",
+    imageSrcSet: mobile.srcSet,
+    imageSizes: "100vw",
+    media: MOBILE_MEDIA,
+    fetchPriority: "high",
+  });
+  preload(desktop.src, {
+    as: "image",
+    imageSrcSet: desktop.srcSet,
+    imageSizes: "100vw",
+    media: DESKTOP_MEDIA,
+    fetchPriority: "high",
+  });
+
   const root = useRef<HTMLDivElement>(null);
   const imgWrap = useRef<HTMLDivElement>(null);
 
@@ -66,15 +113,19 @@ export default function Hero() {
       className="relative flex h-[100svh] min-h-[640px] w-full items-end overflow-hidden bg-moss-900"
     >
       <div ref={imgWrap} className="absolute inset-0 will-change-transform">
-        <Image
-          src="/images/hero-home-lg.webp"
-          alt="Propiedad destacada de NÚA Estudio Inmobiliario"
-          fill
-          preload
-          quality={90}
-          sizes="100vw"
-          className="object-cover"
-        />
+        <picture>
+          <source media={DESKTOP_MEDIA} srcSet={desktop.srcSet} sizes="100vw" />
+          <img
+            {...mobile}
+            alt={HERO_ALT}
+            width={undefined}
+            height={undefined}
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        </picture>
         <div className="absolute inset-0 bg-gradient-to-t from-moss-900/85 via-moss-900/25 to-moss-900/40" />
       </div>
 

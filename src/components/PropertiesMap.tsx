@@ -23,6 +23,153 @@ function priceIcon(label: string, active: boolean) {
   });
 }
 
+/** Burbuja con la cantidad de propiedades agrupadas. */
+function clusterIcon(count: number) {
+  return L.divIcon({
+    className: "nua-pin nua-cluster",
+    html: `<div class="nua-cluster__bubble"><strong>${count}</strong><span>propiedades</span></div>`,
+    iconSize: [0, 0],
+    iconAnchor: [0, 0],
+  });
+}
+
+/*
+ * Agrupa los precios que en pantalla se pisarían (en el celular, con 30
+ * propiedades en San Rafael, eran una mancha ilegible). Se calcula en píxeles
+ * al zoom actual: al acercarse, los grupos se separan solos. La propiedad
+ * activa nunca se agrupa (tiene que poder abrir su globito).
+ */
+const CLUSTER_DX = 92; // ~ancho de una etiqueta de precio
+const CLUSTER_DY = 56; // alto de una etiqueta con aire (y la burbuja mide ~70)
+const CLUSTER_MAX_ZOOM = 17;
+
+type Group = { pins: Pin[]; x: number; y: number };
+
+function groupPins(map: L.Map, pins: Pin[], zoom: number, activeSlug: string | null): Group[] {
+  const groups: Group[] = [];
+  for (const pin of pins) {
+    const pt = map.project(pin.pos, zoom);
+    const alone = zoom >= CLUSTER_MAX_ZOOM || pin.property.slug === activeSlug;
+    const near = alone
+      ? undefined
+      : groups.find(
+          (g) =>
+            g.pins[0].property.slug !== activeSlug &&
+            Math.abs(g.x - pt.x) < CLUSTER_DX &&
+            Math.abs(g.y - pt.y) < CLUSTER_DY
+        );
+    if (near) {
+      near.pins.push(pin);
+      // El centro del grupo se mueve al promedio.
+      near.x += (pt.x - near.x) / near.pins.length;
+      near.y += (pt.y - near.y) / near.pins.length;
+    } else {
+      groups.push({ pins: [pin], x: pt.x, y: pt.y });
+    }
+  }
+  // Al moverse los centros, dos grupos pueden quedar encimados: se juntan
+  // hasta que no quede ninguno pisado.
+  for (let merged = true; merged; ) {
+    merged = false;
+    for (let i = 0; i < groups.length && !merged; i++) {
+      for (let j = i + 1; j < groups.length && !merged; j++) {
+        const a = groups[i];
+        const b = groups[j];
+        const hasActive = [a, b].some((g) => g.pins.some((p) => p.property.slug === activeSlug));
+        if (hasActive || zoom >= CLUSTER_MAX_ZOOM) continue;
+        // Las burbujas miden ~70 px: entre grupos hace falta más distancia
+        // que entre dos etiquetas de precio.
+        const bubble = a.pins.length > 1 || b.pins.length > 1;
+        const dy = bubble ? 78 : CLUSTER_DY;
+        if (Math.abs(a.x - b.x) < CLUSTER_DX && Math.abs(a.y - b.y) < dy) {
+          const n = a.pins.length + b.pins.length;
+          a.x = (a.x * a.pins.length + b.x * b.pins.length) / n;
+          a.y = (a.y * a.pins.length + b.y * b.pins.length) / n;
+          a.pins.push(...b.pins);
+          groups.splice(j, 1);
+          merged = true;
+        }
+      }
+    }
+  }
+  return groups;
+}
+
+function PinLayer({
+  pins,
+  activeSlug,
+  onSelect,
+  markerRefs,
+}: {
+  pins: Pin[];
+  activeSlug: string | null;
+  onSelect?: (slug: string | null) => void;
+  markerRefs: React.MutableRefObject<Record<string, L.Marker | null>>;
+}) {
+  const map = useMap();
+  const zoom = useMapZoom();
+  const groups = useMemo(() => groupPins(map, pins, zoom, activeSlug), [map, pins, zoom, activeSlug]);
+
+  return (
+    <>
+      {groups.map((g) => {
+        if (g.pins.length > 1) {
+          const key = g.pins.map((p) => p.property.slug).join("|");
+          return (
+            <Marker
+              key={key}
+              position={map.unproject([g.x, g.y], zoom)}
+              icon={clusterIcon(g.pins.length)}
+              eventHandlers={{
+                click: () => {
+                  // Acercar hasta que entren todas, y como mínimo dos niveles
+                  // (si no, un grupo muy repartido casi no se abre).
+                  const bounds = L.latLngBounds(g.pins.map((p) => p.pos));
+                  const fit = map.getBoundsZoom(bounds, false, L.point(140, 140));
+                  map.flyTo(bounds.getCenter(), Math.min(Math.max(fit, zoom + 2), 18), {
+                    duration: 0.6,
+                  });
+                },
+              }}
+            />
+          );
+        }
+        const { property, pos } = g.pins[0];
+        return (
+          <Marker
+            key={property.slug}
+            position={pos}
+            icon={priceIcon(formatPrice(property), property.slug === activeSlug)}
+            ref={(m) => {
+              markerRefs.current[property.slug] = m;
+            }}
+            eventHandlers={{
+              click: () => onSelect?.(property.slug),
+            }}
+          >
+            <Popup>
+              <div className="nua-popup">
+                {/* 72×72 = el thumbnail del popup compacto (.nua-popup img) */}
+                {property.image && (
+                  <Image src={property.image} alt={property.title} width={72} height={72} />
+                )}
+                <div className="nua-popup__body">
+                  <span className="nua-popup__type">
+                    {TYPE_LABELS[property.type]} · {property.city}
+                  </span>
+                  <strong>{property.title}</strong>
+                  <span className="nua-popup__price">{formatPrice(property)}</span>
+                  <Link href={`/propiedades/${property.slug}`}>Ver propiedad →</Link>
+                </div>
+              </div>
+            </Popup>
+          </Marker>
+        );
+      })}
+    </>
+  );
+}
+
 function FlyController({
   activeSlug,
   pins,
@@ -198,43 +345,7 @@ export default function PropertiesMap({
         markerRefs={markerRefs}
         initialPoints={initialPoints}
       />
-      {pins.map(({ property, pos }) => (
-        <Marker
-          key={property.slug}
-          position={pos}
-          icon={priceIcon(formatPrice(property), property.slug === activeSlug)}
-          ref={(m) => {
-            markerRefs.current[property.slug] = m;
-          }}
-          eventHandlers={{
-            click: () => onSelect?.(property.slug),
-          }}
-        >
-          <Popup>
-            <div className="nua-popup">
-              {/* 72×72 = el thumbnail del popup compacto (.nua-popup img) */}
-              {property.image && (
-                <Image
-                  src={property.image}
-                  alt={property.title}
-                  width={72}
-                  height={72}
-                />
-              )}
-              <div className="nua-popup__body">
-                <span className="nua-popup__type">
-                  {TYPE_LABELS[property.type]} · {property.city}
-                </span>
-                <strong>{property.title}</strong>
-                <span className="nua-popup__price">{formatPrice(property)}</span>
-                <Link href={`/propiedades/${property.slug}`}>
-                  Ver propiedad →
-                </Link>
-              </div>
-            </div>
-          </Popup>
-        </Marker>
-      ))}
+      <PinLayer pins={pins} activeSlug={activeSlug} onSelect={onSelect} markerRefs={markerRefs} />
       <MobileMapGuard />
       </MapContainer>
 

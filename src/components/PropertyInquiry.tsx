@@ -46,6 +46,10 @@ export default function PropertyInquiry({
           required
           value={form.name}
           onChange={handle("name")}
+          name="name"
+          autoComplete="name"
+          autoCapitalize="words"
+          enterKeyHint="next"
           className="nua-input mt-2"
           placeholder="Tu nombre"
         />
@@ -55,6 +59,11 @@ export default function PropertyInquiry({
         <input
           value={form.phone}
           onChange={handle("phone")}
+          type="tel"
+          name="tel"
+          autoComplete="tel"
+          inputMode="tel"
+          enterKeyHint="next"
           className="nua-input mt-2"
           placeholder="+54 9 ..."
         />
@@ -63,6 +72,11 @@ export default function PropertyInquiry({
         <span className="text-eyebrow text-sage-500">Email</span>
         <input
           type="email"
+          name="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          enterKeyHint="next"
           required
           value={form.email}
           onChange={handle("email")}

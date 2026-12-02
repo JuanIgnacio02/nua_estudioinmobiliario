@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { preconnect } from "react-dom";
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -29,6 +30,9 @@ export default function MapExplorer({
   /** false en /propiedades: el link llevaba a la misma página. */
   showAllLink?: boolean;
 }) {
+  // Los mosaicos del mapa vienen de Esri: abrir la conexión ya, mientras
+  // carga el código del mapa (en el celular eran ~0,3 s de espera).
+  preconnect("https://server.arcgisonline.com");
   // `hovered` = preview temporal (se cierra al sacar el mouse);
   // `pinned` = fijado con clic (queda abierto). El activo es el hover si lo hay.
   const [hovered, setHovered] = useState<string | null>(null);

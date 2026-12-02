@@ -96,6 +96,28 @@ function subscribe(onChange: () => void) {
   };
 }
 
+/*
+ * El listado muestra de a PAGE tarjetas y suma más al llegar al final (con 48
+ * de una, en el celular eran ~44 pantallas de scroll y la página se trababa).
+ * Cuántas hay abiertas se guarda en el estado del historial: al volver de una
+ * ficha con "Atrás" siguen abiertas y el scroll vuelve a donde estaba.
+ */
+const PAGE = 12;
+const SHOWN_KEY = "nuaShown";
+
+function readShown(): number {
+  const n = (window.history.state as Record<string, unknown> | null)?.[SHOWN_KEY];
+  return typeof n === "number" && n > PAGE ? n : PAGE;
+}
+
+function writeShown(n: number | null) {
+  const state = { ...(window.history.state ?? {}) } as Record<string, unknown>;
+  if (n === null) delete state[SHOWN_KEY];
+  else state[SHOWN_KEY] = n;
+  window.history.replaceState(state, "", window.location.href);
+  window.dispatchEvent(new Event(URL_CHANGE));
+}
+
 function writeParams(changes: Record<string, string | null>) {
   const url = new URL(window.location.href);
   url.searchParams.delete("type"); // nombre viejo (links del footer)
@@ -103,7 +125,10 @@ function writeParams(changes: Record<string, string | null>) {
     if (v === null) url.searchParams.delete(key);
     else url.searchParams.set(key, v);
   }
-  window.history.replaceState(window.history.state, "", url);
+  // Filtros nuevos: el listado arranca de nuevo con la primera tanda.
+  const state = { ...(window.history.state ?? {}) } as Record<string, unknown>;
+  delete state[SHOWN_KEY];
+  window.history.replaceState(state, "", url);
   window.dispatchEvent(new Event(URL_CHANGE));
 }
 
@@ -160,6 +185,9 @@ export default function PropertyExplorer({
     () => ""
   );
   const params = new URLSearchParams(search);
+  // En el servidor, la primera tanda (el HTML liviano también para Google: las
+  // fichas igual están todas en el sitemap y en las páginas por tipo y zona).
+  const shown = useSyncExternalStore(subscribe, readShown, () => PAGE);
 
   const rawType = params.get("tipo") ?? params.get("type");
   const effectiveType: PropertyType | "all" = isPropertyType(rawType) ? rawType : "all";
@@ -608,11 +636,20 @@ export default function PropertyExplorer({
 
       {/* Grid */}
       {results.length > 0 ? (
-        <div className="mt-12 grid grid-cols-1 gap-x-6 gap-y-14 sm:grid-cols-2 md:mt-8 lg:grid-cols-3">
-          {results.map((p, i) => (
-            <PropertyCard key={p.slug} property={p} index={i} eager={i < 2} priority={i === 0} />
-          ))}
-        </div>
+        <>
+          <div className="mt-8 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 sm:gap-y-14 md:mt-8 lg:grid-cols-3">
+            {results.slice(0, shown).map((p, i) => (
+              <PropertyCard key={p.slug} property={p} index={i} eager={i < 2} priority={i === 0} />
+            ))}
+          </div>
+          {results.length > shown && (
+            <LoadMore
+              key={shown}
+              remaining={results.length - shown}
+              onMore={() => writeShown(Math.min(shown + PAGE, results.length))}
+            />
+          )}
+        </>
       ) : (
         <div className="mt-24 flex flex-col items-center gap-4 py-16 text-center">
           <p className="font-display text-3xl text-ink">
@@ -652,6 +689,42 @@ export default function PropertyExplorer({
 }
 
 /* ------------------------------ piezas ------------------------------ */
+
+/**
+ * Suma la tanda siguiente sola cuando el botón asoma en pantalla (un poco
+ * antes, así no se nota la espera); el botón queda por si algo falla.
+ */
+function LoadMore({ remaining, onMore }: { remaining: number; onMore: () => void }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const fired = useRef(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting) && !fired.current) {
+          fired.current = true;
+          onMore();
+        }
+      },
+      { rootMargin: "0px 0px 900px 0px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [onMore]);
+  return (
+    <div className="mt-12 flex justify-center">
+      <button
+        ref={ref}
+        type="button"
+        onClick={onMore}
+        className="min-h-12 rounded-full border border-moss-600/20 px-7 py-3 text-sm text-moss-700 transition-colors hover:bg-mint-100"
+      >
+        Ver más propiedades <span className="text-ink-soft/50">· quedan {remaining}</span>
+      </button>
+    </div>
+  );
+}
 
 /** Columnas del contenido y ancho del menú según cuántas columnas lleva. */
 const COLUMN_CLASS: Record<number, string> = {
