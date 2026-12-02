@@ -15,16 +15,17 @@ export const OG_SIZE = { width: 1200, height: 630 };
 /** Verde del isotipo del cliente (círculo de su logo). */
 export const BRAND_SAGE = "#899973";
 
-type Font = { name: string; data: ArrayBuffer; weight: 400 | 500; style: "normal" };
+type FontWeight = 400 | 500 | 600 | 700;
+export type Font = { name: string; data: ArrayBuffer; weight: FontWeight; style: "normal" };
 
 /**
  * Fuente de Google Fonts en TTF, recortada a los caracteres usados.
  * Si falla (sin red en el build, etc.) devuelve null y la imagen sale igual
  * con la tipografía por defecto en lugar de romperse.
  */
-async function googleFont(
+export async function googleFont(
   family: string,
-  weight: 400 | 500,
+  weight: FontWeight,
   text: string
 ): Promise<Font | null> {
   try {
@@ -64,16 +65,32 @@ export async function photoDataUrl(
   return jpg ? `data:image/jpeg;base64,${jpg.toString("base64")}` : null;
 }
 
+/**
+ * Los bytes originales de una foto: ruta de /public ("/images/...") o URL
+ * (Cloudinary). Sirve para bajarla una sola vez y sacar varias versiones.
+ */
+export async function loadPhoto(src: string): Promise<Buffer | null> {
+  try {
+    if (/^https?:\/\//.test(src)) {
+      const res = await fetch(src);
+      if (!res.ok) return null;
+      return Buffer.from(await res.arrayBuffer());
+    }
+    return await readFile(join(process.cwd(), "public", src));
+  } catch {
+    return null;
+  }
+}
+
 /** La foto recortada a `size`, en JPEG (para placas, PDF, etc.). */
 export async function photoJpeg(
   src: string,
   size: { width: number; height: number },
   quality = 82
 ): Promise<Buffer | null> {
+  const input = await loadPhoto(src);
+  if (!input) return null;
   try {
-    const input = /^https?:\/\//.test(src)
-      ? Buffer.from(await (await fetch(src)).arrayBuffer())
-      : await readFile(join(process.cwd(), "public", src));
     return await sharp(input)
       .rotate()
       .resize(size.width, size.height, { fit: "cover" })

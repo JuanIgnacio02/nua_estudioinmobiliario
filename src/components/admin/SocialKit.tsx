@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { CAROUSEL_MAX } from "@/lib/properties";
 import { Spinner } from "./ui";
 
 /*
  * Material listo para compartir: placas para Instagram (feed e historia) con
- * la foto elegida, y la ficha en PDF. Se abre en una ventana desde un botón
+ * la foto elegida, el carrusel del feed con el resto de las fotos, y la ficha
+ * en PDF. Se abre en una ventana desde un botón
  * (arriba en la edición y en cada fila de la lista), para no tener que bajar
  * hasta el final de la página.
  */
@@ -76,8 +78,9 @@ function KitContent({ slug, title, images, draft, onClose }: KitProps & { onClos
   const [foto, setFoto] = useState(0);
   // Evita que el navegador muestre una placa vieja después de guardar.
   const [version] = useState(() => Date.now());
-  const placa = (formato: "feed" | "historia", descargar = false) =>
-    `/admin/placas/${slug}?formato=${formato}&foto=${foto}&v=${version}${descargar ? "&descargar=1" : ""}`;
+  const placa = (formato: "feed" | "historia", descargar = false, lamina = 0) =>
+    `/admin/placas/${slug}?formato=${formato}&foto=${foto}&lamina=${lamina}&v=${version}${descargar ? "&descargar=1" : ""}`;
+  const slides = Math.min(images.length, CAROUSEL_MAX);
 
   return (
     <div className="p-5 md:p-7">
@@ -103,7 +106,7 @@ function KitContent({ slug, title, images, draft, onClose }: KitProps & { onClos
 
       {images.length > 1 && (
         <div className="mt-5">
-          <span className="admin-label">Foto de la placa</span>
+          <span className="admin-label">Foto de portada</span>
           <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto pb-1">
             {images.map((src, i) => (
               <button
@@ -124,7 +127,12 @@ function KitContent({ slug, title, images, draft, onClose }: KitProps & { onClos
       )}
 
       <div className="mt-5 grid gap-5 sm:grid-cols-[1fr_0.7fr_1fr]">
-        <Preview label="Feed · 1080×1350" src={placa("feed")} download={placa("feed", true)} aspect="aspect-[4/5]" />
+        <Preview
+          label={slides > 1 ? "Feed · portada" : "Feed · 1080×1350"}
+          src={placa("feed")}
+          download={placa("feed", true)}
+          aspect="aspect-[4/5]"
+        />
         <Preview
           label="Historia · 1080×1920"
           src={placa("historia")}
@@ -155,6 +163,139 @@ function KitContent({ slug, title, images, draft, onClose }: KitProps & { onClos
           </div>
         </div>
       </div>
+
+      {slides > 1 && (
+        <Carousel
+          key={foto}
+          slug={slug}
+          urls={Array.from({ length: slides }, (_, i) => ({
+            src: placa("feed", false, i),
+            download: placa("feed", true, i),
+          }))}
+        />
+      )}
+    </div>
+  );
+}
+
+function canShareFiles() {
+  try {
+    const probe = new File([""], "x.jpg", { type: "image/jpeg" });
+    return typeof navigator.canShare === "function" && navigator.canShare({ files: [probe] });
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * El carrusel del feed: la portada y después las demás fotos con el mismo
+ * marco. "Descargar todas" baja una por una; "Compartir" (celular) abre el
+ * menú del teléfono con las imágenes, desde donde se elige Instagram.
+ */
+function Carousel({ slug, urls }: { slug: string; urls: { src: string; download: string }[] }) {
+  // Solo los navegadores que pueden compartir archivos (iPhone, Android).
+  // La ventana se arma recién al abrirla, así que esto nunca corre en el servidor.
+  const [canShare] = useState(canShareFiles);
+  const [busy, setBusy] = useState<"descargando" | "preparando" | null>(null);
+  const [files, setFiles] = useState<File[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function downloadAll() {
+    setBusy("descargando");
+    for (const u of urls) {
+      const a = document.createElement("a");
+      a.href = u.download;
+      a.download = "";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      // Pausa entre descargas: si no, algunos navegadores frenan las siguientes.
+      await new Promise((r) => setTimeout(r, 700));
+    }
+    setBusy(null);
+  }
+
+  // El navegador solo deja abrir el menú de compartir justo después de un
+  // toque: primero se preparan las imágenes y después se toca "Compartir".
+  async function prepare() {
+    setError(null);
+    setBusy("preparando");
+    try {
+      const list = await Promise.all(
+        urls.map(async (u, i) => {
+          const res = await fetch(u.src);
+          if (!res.ok) throw new Error(String(res.status));
+          return new File([await res.blob()], `nua-${slug.slice(0, 40)}-${i + 1}.jpg`, { type: "image/jpeg" });
+        })
+      );
+      setFiles(list);
+    } catch {
+      setError("No se pudieron preparar las imágenes. Probá de nuevo.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function share() {
+    if (!files) return;
+    try {
+      await navigator.share({ files });
+    } catch (e) {
+      // Cerrar el menú sin elegir nada no es un error.
+      if ((e as Error)?.name !== "AbortError") setError("No se pudo abrir el menú para compartir.");
+    }
+  }
+
+  return (
+    <div className="mt-6 border-t border-moss-600/10 pt-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-sm font-semibold text-ink">Carrusel para el feed · {urls.length} fotos</p>
+          <p className="mt-0.5 text-xs text-ink-soft/60">
+            Subilas juntas en una publicación, en este orden. La primera es la portada.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {canShare &&
+            (files ? (
+              <button type="button" onClick={share} className="glass-btn-primary px-4 py-2 text-xs">
+                Compartir en Instagram
+              </button>
+            ) : (
+              <button type="button" onClick={prepare} disabled={busy !== null} className="glass-btn text-xs">
+                {busy === "preparando" ? (
+                  <>
+                    <Spinner /> Preparando…
+                  </>
+                ) : (
+                  "Preparar para compartir"
+                )}
+              </button>
+            ))}
+          <button
+            type="button"
+            onClick={downloadAll}
+            disabled={busy !== null}
+            className={`${canShare ? "glass-btn" : "glass-btn-primary px-4 py-2"} text-xs`}
+          >
+            {busy === "descargando" ? (
+              <>
+                <Spinner /> Descargando…
+              </>
+            ) : (
+              "Descargar todas"
+            )}
+          </button>
+        </div>
+      </div>
+      {error && <p className="mt-2 text-xs text-red-700">{error}</p>}
+      <div className="no-scrollbar mt-4 flex gap-3 overflow-x-auto pb-1">
+        {urls.map((u, i) => (
+          <div key={u.src} className="w-32 shrink-0 sm:w-36">
+            <Preview label={`${i + 1}`} src={u.src} download={u.download} aspect="aspect-[4/5]" lazy />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -164,11 +305,14 @@ function Preview({
   src,
   download,
   aspect,
+  lazy = false,
 }: {
   label: string;
   src: string;
   download: string;
   aspect: string;
+  /** Las láminas del carrusel se generan recién cuando se ven. */
+  lazy?: boolean;
 }) {
   const [loaded, setLoaded] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -182,6 +326,7 @@ function Preview({
           key={url}
           src={url}
           alt={`Vista previa ${label}`}
+          loading={lazy ? "lazy" : undefined}
           onLoad={() => setLoaded(src)}
           onError={() => setFailed(src)}
           className={`h-full w-full object-cover transition-opacity duration-300 ${

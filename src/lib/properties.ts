@@ -155,6 +155,19 @@ export function propertyImages(p: Pick<Property, "image" | "images">): string[] 
   return p.image ? [p.image] : [];
 }
 
+/** Láminas como máximo en el carrusel de Instagram (permite 20; con 10 alcanza). */
+export const CAROUSEL_MAX = 10;
+
+/**
+ * Fotos del carrusel para el feed: primero la elegida como portada y después
+ * las demás en el orden de la galería.
+ */
+export function carouselPhotos(images: string[], cover: number): string[] {
+  if (!images.length) return [];
+  const c = Math.min(Math.max(cover, 0), images.length - 1);
+  return [images[c], ...images.filter((_, i) => i !== c)].slice(0, CAROUSEL_MAX);
+}
+
 export type SiteSettings = {
   contact: { email: string; phone: string; phoneHref: string };
   /** Orden de las destacadas en la portada (slugs). Las que no estén, al final. */
