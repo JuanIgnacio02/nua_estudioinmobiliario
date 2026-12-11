@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, ViewTransition } from "react";
 import SoldBand from "@/components/SoldBand";
+import Logo from "@/components/Logo";
 import Image from "next/image";
 
 /*
@@ -105,7 +106,27 @@ export default function PropertyGallery({
     };
   }, [lightbox, go]);
 
-  if (total === 0) return null;
+  if (total === 0) {
+    // Sin fotos: el verde de la marca con el logo. En el celular de borde a
+    // borde, como la galería.
+    return (
+      <div className="relative flex aspect-[16/9] w-full flex-col items-center justify-center gap-4 overflow-hidden bg-gradient-to-br from-moss-600 to-moss-900 text-mint-50/75 md:aspect-[16/5] md:gap-5 md:rounded-2xl">
+        <div className="pointer-events-none absolute left-4 top-4 flex gap-2 md:left-5 md:top-5">
+          <span className="rounded-full bg-moss-900/70 px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.18em] text-mint-50">
+            {operationLabel}
+          </span>
+          {statusLabel && (
+            <span className="rounded-full bg-[#d9a441] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-moss-900">
+              {statusLabel}
+            </span>
+          )}
+        </div>
+        <Logo className="w-24 text-mint-50/20 md:w-36" />
+        <span className="text-[11px] uppercase tracking-[0.3em] md:text-xs">Fotos próximamente</span>
+        {soldLabel && <SoldBand label={soldLabel} size="hero" />}
+      </div>
+    );
+  }
 
   const prev = (current - 1 + total) % total;
   const next = (current + 1) % total;

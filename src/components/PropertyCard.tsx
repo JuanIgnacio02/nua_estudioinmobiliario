@@ -20,6 +20,7 @@ import {
 import { gsap, prefersReducedMotion } from "@/lib/gsap";
 import FavoriteButton from "@/components/FavoriteButton";
 import SoldBand from "@/components/SoldBand";
+import Logo from "@/components/Logo";
 
 // Celular: una columna con margen; desde 640 px, dos; desde 1024, tres.
 const SIZES = "(max-width: 639px) 92vw, (max-width: 1023px) 50vw, 33vw";
@@ -80,8 +81,10 @@ export default function PropertyCard({
             className={`object-cover ${sold ? "grayscale-[60%]" : ""}`}
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-mint-100 to-bone-dark text-sm text-sage-500">
-            Sin fotos todavía
+          // Sin fotos: el verde de la marca con el logo (el gris claro se veía vacío).
+          <div className="flex h-full w-full flex-col items-center justify-center gap-4 bg-gradient-to-br from-moss-600 to-moss-900 text-mint-50/75">
+            <Logo className="w-24 text-mint-50/20" />
+            <span className="text-[11px] uppercase tracking-[0.25em]">Fotos próximamente</span>
           </div>
         )}
         {second && !preview && (hovered || secondReady) && (
