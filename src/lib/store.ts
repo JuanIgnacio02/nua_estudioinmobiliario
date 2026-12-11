@@ -1,6 +1,7 @@
 import "server-only";
 import { promises as fs } from "fs";
 import path from "path";
+import { revalidateTag, unstable_cache } from "next/cache";
 import {
   seedProperties,
   defaultSettings,
@@ -85,19 +86,44 @@ async function supaSave(store: Store): Promise<void> {
   if (error) throw error;
 }
 
+/*
+ * Copia del catálogo guardada por Next (Data Cache, compartida entre todas
+ * las páginas). Antes cada página que se regeneraba bajaba el catálogo entero
+ * de Supabase; con 48 propiedades eso agotó el tráfico del plan gratis
+ * (5 GB/mes) y Supabase pausó el proyecto (diciembre 2026). Ahora Supabase se
+ * consulta solo cuando se guarda un cambio (saveStore invalida la copia) o, como
+ * mucho, una vez por hora. Si en ese momento Supabase falla, Next sigue usando
+ * la copia anterior.
+ *
+ * Ojo: un cambio hecho directo en la base (fuera del admin) tarda hasta una
+ * hora en verse, salvo que se vuelva a guardar algo desde el admin.
+ */
+export const STORE_TAG = "site-store";
+
+const cachedSupaGet = unstable_cache(supaGet, ["site-store"], {
+  tags: [STORE_TAG],
+  revalidate: 3600,
+});
+
 /* ------------------------------- public API ------------------------------ */
 
-/** Resilient read for the public site — never throws (falls back to seed). */
+/**
+ * Lectura para la web y el admin (desde la copia de arriba).
+ *
+ * Si Supabase no responde y no hay copia guardada, tira error en vez de
+ * mostrar los datos de ejemplo: antes la web pasaba a mostrar propiedades
+ * viejas con precios viejos. Con el error, Next sigue sirviendo la última
+ * versión buena de cada página, y un deploy con la base caída falla en vez de
+ * publicar datos de ejemplo.
+ */
 export async function getStore(): Promise<Store> {
-  if (supabase()) {
-    try {
-      return await supaGet();
-    } catch (e) {
-      console.error("[store] Supabase read failed, using seed:", e);
-      return normalize(null);
-    }
-  }
+  if (supabase()) return cachedSupaGet();
   return fileGet();
+}
+
+/** Lectura directa, sin copia: para respaldos y antes de escribir. */
+export async function getStoreFresh(): Promise<Store> {
+  return getStoreForWrite();
 }
 
 /**
@@ -111,7 +137,12 @@ async function getStoreForWrite(): Promise<Store> {
 }
 
 export async function saveStore(store: Store): Promise<void> {
-  if (supabase()) return supaSave(store);
+  if (supabase()) {
+    await supaSave(store);
+    // La copia del catálogo vence ya: el admin y la web ven el cambio enseguida.
+    revalidateTag(STORE_TAG, { expire: 0 });
+    return;
+  }
   return fileSave(store);
 }
 

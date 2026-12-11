@@ -118,6 +118,15 @@ export default async function AdminDashboard() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {/* Archivo con todo el catálogo, por si alguna vez se pierde la base. */}
+          <a
+            href="/admin/respaldo"
+            download
+            className="glass-btn"
+            title="Descarga un archivo con todas las propiedades, loteos y textos"
+          >
+            Descargar respaldo
+          </a>
           <Link href="/admin/loteos/nuevo" className="glass-btn">
             + Nuevo loteo
           </Link>

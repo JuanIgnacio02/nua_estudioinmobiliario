@@ -1,7 +1,10 @@
 # Mantiene activo el proyecto de Supabase.
 #
-# El plan gratuito pausa los proyectos tras 7 dias de baja actividad. Este cron
-# consulta la base una vez por dia, que es de sobra para evitarlo.
+# El plan gratuito pausa los proyectos con poca actividad durante 7 dias. En
+# diciembre 2026 lo pauso igual con un aviso por dia, asi que ahora corre dos
+# veces por dia (GitHub a veces atrasa estos avisos varias horas) y el endpoint
+# ademas de leer escribe una marca de actividad. Vercel tambien lo llama una vez
+# por dia (vercel.json), por si GitHub desactiva este workflow.
 #
 # El endpoint vive en el propio sitio (/api/keep-alive), asi que este workflow
 # no necesita ninguna credencial: no hay claves de Supabase guardadas aca.
@@ -9,8 +12,8 @@ name: Mantener Supabase activo
 
 on:
   schedule:
-    # Todos los dias a las 12:00 UTC (09:00 en Argentina)
-    - cron: "0 12 * * *"
+    # 00:00 y 12:00 UTC (21:00 y 09:00 en Argentina)
+    - cron: "0 0,12 * * *"
   # Permite ejecutarlo a mano desde la pestaña Actions
   workflow_dispatch:
 
