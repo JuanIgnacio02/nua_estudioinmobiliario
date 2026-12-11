@@ -116,7 +116,7 @@ export default function PropertyCard({
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M12 5v14M6 13l6 6 6-6" />
           </svg>
-          Bajó de precio
+          Nuevo precio
           <span className="rounded-full bg-white px-2 py-1 text-[12px] font-bold tracking-normal text-[#b0413e]">
             −{drop.pct}%
           </span>
