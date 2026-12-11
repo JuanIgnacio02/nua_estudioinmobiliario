@@ -32,12 +32,17 @@ export default function MobileMapGuard({
   useEffect(() => {
     if (!coarse) return;
     const unlock = () => setLocked(false);
+    // Cualquier toque adentro lo activa: el fondo, un precio o un grupo.
+    // (Antes, al tocar un grupo el mapa se acercaba pero seguía sin moverse.)
+    const container = map.getContainer();
+    container.addEventListener("click", unlock);
     map.on("click", unlock);
     const io = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) setLocked(true);
     });
     io.observe(map.getContainer());
     return () => {
+      container.removeEventListener("click", unlock);
       map.off("click", unlock);
       io.disconnect();
     };

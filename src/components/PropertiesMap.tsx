@@ -259,13 +259,29 @@ function Footprints({
   );
 }
 
-// Zoom con Ctrl/⌘ + rueda; sin Ctrl el scroll mueve la página (con aviso).
+/*
+ * Zoom con la rueda, sin teclas: al hacer clic en el mapa (o arrastrarlo) la
+ * rueda pasa a hacer zoom, y al sacar el mouse vuelve a mover la página. Antes
+ * había que mantener Ctrl, y casi nadie lo descubría. Ctrl/⌘ + rueda sigue
+ * andando sin clic previo.
+ */
 function WheelZoom({ onHint }: { onHint: (show: boolean) => void }) {
   const map = useMap();
   useEffect(() => {
     const container = map.getContainer();
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let active = false;
+    const activate = () => {
+      active = true;
+      map.scrollWheelZoom.enable();
+      onHint(false);
+    };
+    const deactivate = () => {
+      active = false;
+      map.scrollWheelZoom.disable();
+    };
     const onWheel = (e: WheelEvent) => {
+      if (active) return; // lo maneja Leaflet (zoom suave hacia el cursor)
       if (e.ctrlKey || e.metaKey) {
         e.preventDefault();
         onHint(false);
@@ -274,16 +290,50 @@ function WheelZoom({ onHint }: { onHint: (show: boolean) => void }) {
       } else {
         onHint(true);
         if (timer) clearTimeout(timer);
-        timer = setTimeout(() => onHint(false), 1300);
+        timer = setTimeout(() => onHint(false), 1600);
       }
     };
     container.addEventListener("wheel", onWheel, { passive: false });
+    container.addEventListener("mousedown", activate);
+    container.addEventListener("mouseleave", deactivate);
     return () => {
       container.removeEventListener("wheel", onWheel);
+      container.removeEventListener("mousedown", activate);
+      container.removeEventListener("mouseleave", deactivate);
       if (timer) clearTimeout(timer);
     };
   }, [map, onHint]);
   return null;
+}
+
+/** Botón "Recentrar": vuelve al encuadre inicial (San Rafael) de un toque. */
+function FitAllButton({ points }: { points: [number, number][] }) {
+  const map = useMap();
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    // Que el clic en el botón no llegue al mapa.
+    if (ref.current) L.DomEvent.disableClickPropagation(ref.current);
+  }, []);
+  if (points.length < 2) return null;
+  return (
+    <button
+      ref={ref}
+      type="button"
+      onClick={() =>
+        map.flyToBounds(L.latLngBounds(points), {
+          padding: [60, 60],
+          maxZoom: 14,
+          duration: 0.7,
+        })
+      }
+      className="absolute right-3 top-3 z-[1000] inline-flex min-h-10 items-center gap-2 rounded-full bg-bone px-4 text-xs font-medium text-moss-700 shadow-[0_6px_16px_-6px_rgba(36,41,15,0.5)] transition-colors hover:bg-white"
+    >
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+      </svg>
+      Recentrar
+    </button>
+  );
 }
 
 export default function PropertiesMap({
@@ -346,6 +396,7 @@ export default function PropertiesMap({
         initialPoints={initialPoints}
       />
       <PinLayer pins={pins} activeSlug={activeSlug} onSelect={onSelect} markerRefs={markerRefs} />
+      {!focusSlug && <FitAllButton points={initialPoints} />}
       <MobileMapGuard />
       </MapContainer>
 
@@ -356,7 +407,7 @@ export default function PropertiesMap({
         }`}
       >
         <span className="rounded-full bg-ink/80 px-5 py-2.5 text-sm font-medium text-bone shadow-lg backdrop-blur">
-          Usá Ctrl (⌘ en Mac) + rueda para hacer zoom
+          Hacé clic en el mapa para hacer zoom con la rueda
         </span>
       </div>
     </div>
