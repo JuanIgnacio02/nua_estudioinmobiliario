@@ -110,8 +110,16 @@ export default function PropertyCard({
           {saleStatusLabel(property)}
         </span>
       ) : drop ? (
-        <span className="absolute bottom-4 left-4 rounded-full bg-[#b0413e] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-white shadow-sm">
-          Bajó de precio · −{drop.pct}%
+        // Rojo para que llame la atención; el porcentaje va en blanco aparte,
+        // que es el dato que importa.
+        <span className="absolute bottom-3 left-3 flex items-center gap-2 rounded-full bg-[#b0413e] py-1 pl-3 pr-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-white shadow-[0_6px_16px_-6px_rgba(120,30,28,0.7)] ring-1 ring-white/25 sm:bottom-4 sm:left-4">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M12 5v14M6 13l6 6 6-6" />
+          </svg>
+          Bajó de precio
+          <span className="rounded-full bg-white px-2 py-1 text-[12px] font-bold tracking-normal text-[#b0413e]">
+            −{drop.pct}%
+          </span>
         </span>
       ) : fresh ? (
         <span className="absolute bottom-4 left-4 rounded-full bg-mint-50 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-moss-700 shadow-sm">
